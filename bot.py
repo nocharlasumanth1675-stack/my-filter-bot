@@ -1,3 +1,6 @@
+import os
+import threading
+from http.server import BaseHTTPRequestHandler, HTTPServer
 from pyrogram import Client, filters
 from pymongo import MongoClient
 from config import (
@@ -23,6 +26,22 @@ db = mongo[DB_NAME]
 files_col = db["files"]
 
 
+class HealthHandler(BaseHTTPRequestHandler):
+    def do_GET(self):
+        self.send_response(200)
+        self.end_headers()
+        self.wfile.write(b"OK")
+
+    def log_message(self, format, *args):
+        pass
+
+
+def start_health_server():
+    port = int(os.environ.get("PORT", 10000))
+    server = HTTPServer(("0.0.0.0", port), HealthHandler)
+    server.serve_forever()
+
+
 def extract_media_info(msg):
     media = (
         msg.document
@@ -46,8 +65,8 @@ def extract_media_info(msg):
 @app.on_message(filters.command("start") & filters.private)
 async def start_cmd(client, message):
     await message.reply_text(
-        "నమస్కారం! నేను మీ పర్సనల్ ఆటో ఫిల్టర్ బాట్.\n"
-        "స్టోరేజ్ ఛానెల్‌లో ఫైల్స్ వేస్తే నేను సేవ్ చేసుకుంటాను."
+        "నమస్కారం! నేను మీ పర్సనల్ ఆటో ఫిల్టర్ బాట్. 🤖\n"
+        "స్టోరేజ్ ఛానెల్‌లో ఫైల్స్ వస్తే నేను సేవ్ చేసుకుంటాను."
     )
 
 
@@ -66,13 +85,13 @@ async def index_channel_file(client, message):
         try:
             await client.send_message(
                 OWNER_ID,
-                f"సేవ్ అయింది: {info['file_name']}",
+                f"ఫైల్ సేవ్ అయింది: {info['file_name']}",
             )
         except Exception:
             pass
 
 
-@app.on_message(filters.chat(GROUP_ID) & filters.text & ~filters.command(["start"]))
+@app.on_message(filters.chat(GROUP_ID) & filters.text & ~filters.command("start"))
 async def group_search(client, message):
     query = (message.text or "").strip().lower()
     if len(query) < 2:
@@ -81,7 +100,7 @@ async def group_search(client, message):
     matches = list(
         files_col.find(
             {"search_text": {"$regex": query, "$options": "i"}}
-        ).limit(8)
+        ).limit(10)
     )
     if not matches:
         return
@@ -94,5 +113,6 @@ async def group_search(client, message):
     await message.reply_text("\n".join(lines), disable_web_page_preview=True)
 
 
+threading.Thread(target=start_health_server, daemon=True).start()
 print("Bot is starting...")
 app.run()

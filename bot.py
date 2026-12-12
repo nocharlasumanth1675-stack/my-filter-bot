@@ -1,3 +1,4 @@
+import asyncio
 import os
 import threading
 from http.server import BaseHTTPRequestHandler, HTTPServer
@@ -115,4 +116,6 @@ async def group_search(client, message):
 
 threading.Thread(target=start_health_server, daemon=True).start()
 print("Bot is starting...")
+loop = asyncio.new_event_loop()
+asyncio.set_event_loop(loop)
 app.run()

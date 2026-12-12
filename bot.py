@@ -2,6 +2,13 @@ import asyncio
 import os
 import threading
 from http.server import BaseHTTPRequestHandler, HTTPServer
+
+# Python 3.14 లో Pyrogram ఇంపోర్ట్ చేసే ముందే event loop సెట్ చేయాలి
+try:
+    asyncio.get_event_loop()
+except RuntimeError:
+    asyncio.set_event_loop(asyncio.new_event_loop())
+
 from pyrogram import Client, filters
 from pymongo import MongoClient
 from config import (
@@ -116,6 +123,4 @@ async def group_search(client, message):
 
 threading.Thread(target=start_health_server, daemon=True).start()
 print("Bot is starting...")
-loop = asyncio.new_event_loop()
-asyncio.set_event_loop(loop)
 app.run()

@@ -29,7 +29,6 @@ app = Client(
     bot_token=BOT_TOKEN,
 )
 
-# Python 3.14 SSL/TLS సమస్య కోసం సురక్షిత MongoClient సెటప్
 mongo = MongoClient(
     MONGO_URI,
     tls=True,
@@ -119,7 +118,7 @@ async def group_search(client, message):
         )
     except Exception as e:
         print("DB Search Error:", e)
-        await message.reply_text("డేటాబేస్ కనెక్షన్‌లో తాత్కాలిక సమస్య ఉంది. మళ్ళీ ప్రయత్నించండి.")
+        await message.reply_text(f"DB Error: {e}")
         return
 
     if not matches:

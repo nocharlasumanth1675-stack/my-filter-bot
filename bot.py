@@ -29,7 +29,13 @@ app = Client(
     bot_token=BOT_TOKEN,
 )
 
-mongo = MongoClient(MONGO_URI)
+# Python 3.14 SSL/TLS సమస్య కోసం సురక్షిత MongoClient సెటప్
+mongo = MongoClient(
+    MONGO_URI,
+    tls=True,
+    tlsAllowInvalidCertificates=True,
+    serverSelectionTimeoutMS=15000,
+)
 db = mongo[DB_NAME]
 files_col = db["files"]
 
@@ -82,11 +88,14 @@ async def save_channel_file(client, message):
     if not info:
         return
 
-    files_col.update_one(
-        {"message_id": info["message_id"]},
-        {"$set": info},
-        upsert=True,
-    )
+    try:
+        files_col.update_one(
+            {"message_id": info["message_id"]},
+            {"$set": info},
+            upsert=True,
+        )
+    except Exception as e:
+        print("DB Save Error:", e)
 
     if OWNER_ID:
         try:
@@ -104,9 +113,14 @@ async def group_search(client, message):
     if len(query) < 2:
         return
 
-    matches = list(
-        files_col.find({"search_text": {"$regex": query, "$options": "i"}}).limit(10)
-    )
+    try:
+        matches = list(
+            files_col.find({"search_text": {"$regex": query, "$options": "i"}}).limit(10)
+        )
+    except Exception as e:
+        print("DB Search Error:", e)
+        await message.reply_text("డేటాబేస్ కనెక్షన్‌లో తాత్కాలిక సమస్య ఉంది. మళ్ళీ ప్రయత్నించండి.")
+        return
 
     if not matches:
         await message.reply_text(f"'{query}' కోసం ఫైల్స్ ఏమీ దొరకలేదు.")

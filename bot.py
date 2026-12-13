@@ -29,18 +29,10 @@ app = Client(
     bot_token=BOT_TOKEN,
 )
 
-# URI లో క్వెరీ పారామీటర్లు లేకపోతే tlsAllowInvalidCertificates=true చేర్చడం
-sep = "&" if "?" in MONGO_URI else "?"
-safe_uri = (
-    MONGO_URI
-    if "tlsAllowInvalidCertificates" in MONGO_URI
-    else f"{MONGO_URI}{sep}tls=true&tlsAllowInvalidCertificates=true"
-)
-
 mongo = MongoClient(
-    safe_uri,
+    MONGO_URI,
     tls=True,
-    tlsInsecure=True,
+    tlsAllowInvalidCertificates=True,
     serverSelectionTimeoutMS=15000,
 )
 db = mongo[DB_NAME]

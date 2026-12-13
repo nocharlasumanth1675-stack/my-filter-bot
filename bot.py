@@ -16,7 +16,7 @@ import config
 API_ID = int(config.API_ID)
 API_HASH = config.API_HASH
 BOT_TOKEN = config.BOT_TOKEN
-MONGO_URI = config.MONGO_URI
+MONGO_URI = config.MONGO_URI.strip()
 DB_NAME = getattr(config, "DB_NAME", "filter_bot_db")
 CHANNEL_ID = int(config.CHANNEL_ID)
 GROUP_ID = int(getattr(config, "GROUP_ID", -1005721547914))
@@ -29,10 +29,18 @@ app = Client(
     bot_token=BOT_TOKEN,
 )
 
+# URI లో క్వెరీ పారామీటర్లు లేకపోతే tlsAllowInvalidCertificates=true చేర్చడం
+sep = "&" if "?" in MONGO_URI else "?"
+safe_uri = (
+    MONGO_URI
+    if "tlsAllowInvalidCertificates" in MONGO_URI
+    else f"{MONGO_URI}{sep}tls=true&tlsAllowInvalidCertificates=true"
+)
+
 mongo = MongoClient(
-    MONGO_URI,
+    safe_uri,
     tls=True,
-    tlsAllowInvalidCertificates=True,
+    tlsInsecure=True,
     serverSelectionTimeoutMS=15000,
 )
 db = mongo[DB_NAME]

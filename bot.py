@@ -1,9 +1,10 @@
 import asyncio
 import os
+import time
 import threading
 from http.server import BaseHTTPRequestHandler, HTTPServer
 
-# Python 3.14 లో Pyrogram కోసం event loop సెటప్
+# Python 3.14 / Pyrogram event loop fix
 try:
     asyncio.get_event_loop()
 except RuntimeError:
@@ -16,7 +17,7 @@ import config
 API_ID = int(config.API_ID)
 API_HASH = config.API_HASH
 BOT_TOKEN = config.BOT_TOKEN
-MONGO_URI = config.MONGO_URI.strip()
+MONGO_URI = config.MONGO_URI
 DB_NAME = getattr(config, "DB_NAME", "filter_bot_db")
 CHANNEL_ID = int(config.CHANNEL_ID)
 GROUP_ID = int(getattr(config, "GROUP_ID", -1005721547914))
@@ -33,7 +34,7 @@ mongo = MongoClient(
     MONGO_URI,
     tls=True,
     tlsAllowInvalidCertificates=True,
-    serverSelectionTimeoutMS=15000,
+    serverSelectionTimeoutMS=20000,
 )
 db = mongo[DB_NAME]
 files_col = db["files"]
@@ -138,5 +139,10 @@ async def group_search(client, message):
 
 if __name__ == "__main__":
     threading.Thread(target=start_health_server, daemon=True).start()
-    print("Bot is starting ...")
-    app.run()
+    while True:
+        try:
+            print("Bot is starting ...")
+            app.run()
+        except Exception as e:
+            print("Bot crashed/restarting:", e)
+            time.sleep(5)
